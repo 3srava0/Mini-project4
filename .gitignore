@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.env
+
+# Data
+data/
+reports/figures/
+
+# Models
+models/*.keras
+models/*.h5
+models/*.json
+models/*.csv
+
+# Streamlit
+.streamlit/
+
+# IDEs
+.vscode/
+.idea/
