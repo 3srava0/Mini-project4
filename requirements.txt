@@ -10,3 +10,4 @@ kaggle>=1.5.12
 jupyter>=1.0.0
 kagglehub>=0.2.0
 numpy<2.0.0
+streamlit-paste-button>=0.1.2

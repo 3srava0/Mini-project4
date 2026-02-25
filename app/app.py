@@ -5,6 +5,8 @@ import numpy as np
 import json
 import os
 
+from streamlit_paste_button import paste_image_button
+
 # Page Config
 st.set_page_config(
     page_title="RecycleVision",
@@ -49,12 +51,12 @@ st.markdown("""
 # Title and Header
 st.title("♻️ RecycleVision")
 st.markdown("### AI-Powered Waste Classification System")
-st.markdown("Upload an image of waste (plastic, glass, paper, etc.) and let AI identify it.")
+st.markdown("Upload or paste an image of waste (plastic, glass, paper, etc.) and let AI identify it.")
 
 # Load Model & Labels
 @st.cache_resource
 def load_model_and_labels():
-    model_path = 'models/best_model.keras'
+    model_path = 'models/best_model_optimized.keras'
     labels_path = 'models/class_indices.json'
     
     if not os.path.exists(model_path):
@@ -80,6 +82,9 @@ model, labels = load_model_and_labels()
 
 # Prediction Logic
 def predict_image(image, model):
+    # Ensure image is in RGB mode (e.g., if pasted PNG has transparency)
+    if image.mode != 'RGB':
+        image = image.convert('RGB')
     # Preprocess
     img = ImageOps.fit(image, (224, 224), Image.Resampling.LANCZOS)
     img_array = np.array(img)
@@ -91,20 +96,40 @@ def predict_image(image, model):
     return predictions[0]
 
 # UI Layout
-uploaded_file = st.file_uploader("Choose an image...", type=["jpg", "jpeg", "png"])
+st.markdown("---")
+col_up, col_paste = st.columns([1, 1], gap="medium")
 
+with col_up:
+    st.subheader("📁 Upload File")
+    uploaded_file = st.file_uploader("Drag and drop or browse...", type=["jpg", "jpeg", "png"])
+
+with col_paste:
+    st.subheader("📋 Clipboard")
+    st.write("Click below and paste an image")
+    pasted_image_data = paste_image_button(
+        label="Click to Paste Image",
+        background_color="#4CAF50",
+        hover_background_color="#45a049",
+        errors="ignore"
+    )
+
+image = None
 if uploaded_file is not None:
     image = Image.open(uploaded_file)
-    
+elif pasted_image_data is not None and pasted_image_data.image_data:
+    image = pasted_image_data.image_data
+
+if image is not None:
     # Display Image
-    col1, col2 = st.columns([1, 1])
+    col_img, col_res = st.columns([1, 1])
     
-    with col1:
-        st.image(image, caption='Uploaded Image', use_container_width=True)
+    with col_img:
+        st.image(image, caption='Target Image', use_container_width=True)
     
-    with col2:
+    with col_res:
+        st.markdown("### Analysis")
         if st.button("Classify Waste"):
-            with st.spinner('Analyzing...'):
+            with st.spinner('Analyzing patterns...'):
                 if model:
                     probs = predict_image(image, model)
                     pred_class_index = np.argmax(probs)
@@ -120,7 +145,7 @@ if uploaded_file is not None:
                     """, unsafe_allow_html=True)
                     
                     # Visualization of probabilities
-                    st.markdown("### Confidence Scores")
+                    st.markdown("#### Confidence Breakdown")
                     # Get top 3
                     top_3_indices = np.argsort(probs)[-3:][::-1]
                     
@@ -133,10 +158,13 @@ if uploaded_file is not None:
                     st.error("Model not loaded.")
 
 # Sidebar Info
-st.sidebar.title("About")
+st.sidebar.title("About RecycleVision")
 st.sidebar.info(
-    "RecycleVision uses MobileNetV2 trained on the Garbage Classification dataset. "
-    "It can identify 6 classes: Cardboard, Glass, Metal, Paper, Plastic, and Trash."
+    "This AI model uses MobileNetV2 architecture fine-tuned on an expanded garbage dataset. "
+    "It helps identify recyclable materials and general waste."
 )
 st.sidebar.markdown("---")
-st.sidebar.caption("Built with TensorFlow & Streamlit")
+st.sidebar.subheader("Supported Classes")
+st.sidebar.write("♻️ Cardboard, Glass, Metal, Paper, Plastic, and Trash.")
+st.sidebar.caption("v2.2 | Built with TensorFlow & Streamlit")
+
